@@ -309,6 +309,21 @@ The iPhone app cannot run inside Docker, so the demo brings its voice logic to t
 
 Allow the microphone, or type the words in the box. Speech recognition is the browser's own: Chrome works best, and the browser's speech service processes the audio, usually online. The typed box works in any modern browser.
 
+### Try the guardian portal with sample data
+
+Open http://localhost:8000/guardian and choose **Open the sample account**, or enter the code `TEST-SAFE-GARD`.
+
+Everything in this account is made up and labelled as a sample. The video is drawn by computer and has no sound.
+
+| In the sample account | What to try |
+|---|---|
+| 12 recordings over about a month | Paging, date ranges, and the filters: has evidence, no evidence, names heard, plates seen, gestures |
+| Search | `rohan`, `KA 00`, or a word that was said, such as `bachao` |
+| The newest SOS | Video playback, the trail on the map, the evidence log with a name, a plate and a gesture screenshot |
+| Ask Muse | Answers need `META_MODEL_API_KEY`; without it the page says "Muse: key not set" |
+
+The sample account is on when `DEMO_DATA=1`, which Docker Compose sets by default. The app refuses to link a wearer to the sample code, so no real recording can appear in it. Telegram alerts are switched off for it.
+
 It is a prototype of the voice experience. The SOS is simulated, so nothing is sent and no call is placed. Shouting detection, camera cues, AI judgment of conversation and custom code phrases are in the iPhone app only.
 
 To enable more features, copy `.env.example` to `.env` and replace the values you have. It lists every setting the backend reads. Secrets are left empty for you to fill in.

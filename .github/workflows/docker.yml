@@ -27,6 +27,15 @@ jobs:
           curl -fsS http://localhost:8000/guardian | grep -q "Safeguard guardian"
           curl -fsS -X POST http://localhost:8000/guardian/register > /dev/null
           curl -fsS http://localhost:8000/health | grep -q '"ok"'
+          grep -q "TEST-SAFE-GARD" home.html
+          curl -fsS -H "X-Guardian-Code: TEST-SAFE-GARD" "http://localhost:8000/guardian/api/incidents?q=rohan" -o found.json
+          ID=$(python3 -c "import json; print(json.load(open('found.json'))['incidents'][0]['id'])")
+          curl -fsS -H "X-Guardian-Code: TEST-SAFE-GARD" "http://localhost:8000/guardian/api/incidents/$ID" -o detail.json
+          URL=$(python3 -c "import json; print(json.load(open('detail.json'))['hls']['url'])")
+          curl -fsS "http://localhost:8000$URL" -o stream.m3u8
+          SEG=$(grep -m1 '^/guardian/media/' stream.m3u8)
+          curl -fsS "http://localhost:8000$SEG" -o first.m4s
+          test -s first.m4s
       - name: Show logs
         if: always()
         run: docker compose logs --no-color | tail -50
