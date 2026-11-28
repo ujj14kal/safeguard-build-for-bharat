@@ -149,6 +149,9 @@ class Settings:
             "1" if os.environ.get("STORAGE_BACKEND", "local").lower() == "supabase" else "0",
         ) == "1"
     )
+    home_page: str = field(
+        default_factory=lambda: os.environ.get("HOME_PAGE", "guardian").lower()
+    )
     guardians_path: str = field(
         default_factory=lambda: os.environ.get("GUARDIANS_PATH", "data/guardians.json")
     )

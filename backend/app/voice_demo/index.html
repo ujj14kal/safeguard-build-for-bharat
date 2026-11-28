@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safeguard voice demo</title>
+<style>
+  :root { --bg:#100c1a; --card:#221a3a; --text:#f3effa; --muted:#c4b9dc; --accent:#b79cf0; --alert:#f0705c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  h2 { margin:0 0 8px; font-size:17px; }
+  p { margin:0 0 8px; }
+  a { color:var(--accent); }
+  .sub { color:var(--muted); }
+  .card { background:var(--card); border-radius:16px; padding:16px; margin-top:16px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:720px) { .cols { grid-template-columns:1fr; } }
+  button, select, input { font:inherit; border-radius:12px; border:1px solid #4a3d70; padding:10px 14px; background:#181229; color:var(--text); }
+  button { cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#100c1a; font-weight:700; }
+  button.alert { background:var(--alert); border-color:var(--alert); color:#1a0b10; font-weight:700; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #stage { text-align:center; padding:28px 16px; border:2px solid #4a3d70; }
+  #stage[data-state="countdown"], #stage[data-state="unsafe"] { border-color:var(--alert); background:#34161c; }
+  #stage[data-state="asking"] { border-color:var(--accent); }
+  #title { font-size:34px; font-weight:700; line-height:1.2; }
+  #detail { color:var(--muted); min-height:24px; margin:6px 0 14px; }
+  #stage .row { justify-content:center; }
+  #heard { list-style:none; margin:0; padding:0; max-height:260px; overflow:auto; }
+  #heard li { padding:8px 0; border-bottom:1px solid #372c58; }
+  .tag { color:var(--accent); font-size:13px; }
+  .chip { font-size:14px; padding:6px 10px; }
+  #typed { flex:1; min-width:180px; }
+  select { max-width:100%; }
+  .hidden { display:none !important; }
+  body.dimmed main { filter:brightness(0.35); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Safeguard voice demo</h1>
+  <p class="sub">Say “help” and Safeguard does the rest. This is a browser prototype of the iPhone app’s voice logic. The SOS here is simulated: nothing is sent and no call is placed.</p>
+
+  <div class="card" id="stage" data-state="idle">
+    <div id="title">Not protecting</div>
+    <div id="detail">Start, then speak or type.</div>
+    <div class="row">
+      <button class="primary" id="start">Start protecting</button>
+      <button class="hidden" id="stop">Stop protecting</button>
+      <button class="hidden" id="ok">I’m OK</button>
+      <button class="hidden" id="sense">Simulate: someone approaching</button>
+      <button class="hidden" id="end">End SOS</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="sos">
+    <h2>Simulated SOS: what the iPhone app starts</h2>
+    <ul>
+      <li>Alerts to her guardian and trusted contacts, with a live link</li>
+      <li>A live map and video for the guardian</li>
+      <li>A route to nearby police and a prefilled ride link</li>
+      <li>A recording that uploads to the cloud as it is made</li>
+    </ul>
+    <p class="sub">Nothing on this list happens in the browser demo.</p>
+  </div>
+
+  <div class="card">
+    <h2>Speak</h2>
+    <div class="row">
+      <label for="lang">Recognition language</label>
+      <select id="lang"><option value="en-IN">English (India) and Hinglish</option><option value="hi-IN">हिंदी</option></select>
+      <span class="sub" id="mic">The microphone starts when you tap Start protecting.</span>
+    </div>
+    <p class="sub">Your browser’s speech service processes the audio and usually needs internet. Chrome works best. No microphone or no support? Type below.</p>
+    <form class="row" id="typeForm">
+      <input id="typed" autocomplete="off" aria-label="Type what you would say" placeholder="Type what you would say, then press Enter">
+      <button type="submit">Say it</button>
+    </form>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Try saying</h2>
+      <p class="sub">Distress words: a 5-second countdown</p>
+      <div class="row"><button class="chip say">help me</button><button class="chip say">bachao</button><button class="chip say">मदद करो</button></div>
+      <p class="sub">Secret code phrases</p>
+      <div class="row"><button class="chip say">open calculator</button><button class="chip say">open app store</button></div>
+      <p class="sub">“Open calculator” means I’m safe. “Open app store” starts the SOS at once.</p>
+      <p class="sub">Voice commands</p>
+      <div class="row"><button class="chip say">Safeguard status</button><button class="chip say">Safeguard band karo</button><button class="chip say">haan</button><button class="chip say">Safeguard call 112</button></div>
+    </div>
+    <div class="card">
+      <h2>What Safeguard heard</h2>
+      <ul id="heard"><li class="sub">Nothing yet.</li></ul>
+    </div>
+  </div>
+
+  __SETUP_NOTICE__
+
+  <p class="sub" style="margin-top:16px">The guardian’s side is at <a href="/guardian">/guardian</a>. Shouting detection, camera cues and AI judgment of conversation are in the iPhone app and not in this demo.</p>
+</main>
+<script src="/voice-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const now = () => performance.now() / 1000;
+  const TITLES = {
+    idle: ["Not protecting", "Start, then speak or type."],
+    monitoring: ["Listening", "Say a distress word, a code phrase or a command."],
+    listening: ["Stay quiet for a moment", "Listening to your surroundings before asking."],
+    asking: ["Are you safe?", "Say a code phrase, or tap I’m OK. No reply starts the SOS."],
+    countdown: ["SOS starting", "Say “open calculator”, tap I’m OK or double tap to cancel."],
+    unsafe: ["SOS active (simulated)", "Say “open calculator” or tap End SOS."],
+    safe: ["You’re safe", "Check-ins pause for a minute. Distress words still work."],
+  };
+  let speaking = false;
+  let recognition = null;
+  let wantMic = false;
+  let firstLine = true;
+
+  const session = new SafeguardVoice.Session((type, value) => {
+    if (type === "state") render();
+    else if (type === "speak") speak(value);
+    else if (type === "note") log("Safeguard", value);
+    else if (type === "dim") document.body.classList.toggle("dimmed", value);
+  });
+
+  function render() {
+    const s = session.state;
+    $("stage").dataset.state = s;
+    $("title").textContent = TITLES[s][0];
+    let detail = TITLES[s][1];
+    if (session.deadline !== null && (s === "countdown" || s === "asking")) {
+      detail = Math.max(0, Math.ceil(session.deadline - now())) + " s · " + detail;
+    }
+    if (s === "unsafe") detail = "Started by: " + session.cause + ". " + detail;
+    $("detail").textContent = detail;
+    const show = (id, on) => $(id).classList.toggle("hidden", !on);
+    show("start", s === "idle");
+    show("stop", s !== "idle");
+    show("ok", s === "asking" || s === "countdown" || s === "listening");
+    show("sense", s === "monitoring");
+    show("end", s === "unsafe");
+    show("sos", s === "unsafe");
+    if (s === "idle") { document.body.classList.remove("dimmed"); stopMic(); }
+  }
+
+  function log(who, text, tag) {
+    const list = $("heard");
+    if (firstLine) { list.textContent = ""; firstLine = false; }
+    const item = document.createElement("li");
+    item.textContent = who + ": " + text;
+    if (tag) {
+      const label = document.createElement("div");
+      label.className = "tag";
+      label.textContent = tag;
+      item.appendChild(label);
+    }
+    list.prepend(item);
+  }
+
+  function speak(text) {
+    log("Safeguard says", text);
+    const synth = window.speechSynthesis;
+    let started = false;
+    const begin = () => { if (!started) { started = true; session.askStarted(now()); } };
+    if (!synth) { begin(); return; }
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    speaking = true;
+    utterance.onstart = begin;
+    utterance.onend = utterance.onerror = () => { speaking = false; begin(); };
+    synth.speak(utterance);
+    // Some browsers never fire these events, so the reply timer and the mic must not depend on them.
+    setTimeout(begin, 1500);
+    setTimeout(() => { speaking = false; }, 4000);
+  }
+
+  function hear(text, final, fromMic) {
+    const result = session.hear(text, now(), { final, speaking: Boolean(fromMic) && speaking });
+    if (result.rule === "already handled") return;
+    if (final || result.rule !== "none") {
+      const tag = result.rule === "none" ? "no trigger" : result.rule + (result.word ? " “" + result.word + "”" : "");
+      log("You", text, tag);
+    }
+    if (session.state !== "idle" && !recognition) startMic();
+    render();
+  }
+
+  function startMic() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) { $("mic").textContent = "This browser has no speech recognition. Please type instead."; return; }
+    wantMic = true;
+    recognition = new Recognition();
+    recognition.lang = $("lang").value;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onstart = () => { $("mic").textContent = "Microphone on."; };
+    recognition.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        hear(event.results[i][0].transcript.trim(), event.results[i].isFinal, true);
+      }
+    };
+    recognition.onerror = (event) => {
+      if (["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"].includes(event.error)) {
+        wantMic = false;
+        $("mic").textContent = "Microphone unavailable (" + event.error + "). Please type instead.";
+      }
+    };
+    recognition.onend = () => {
+      session.utteranceHandled = false;
+      if (wantMic) { try { recognition.start(); } catch (e) { recognition = null; } }
+    };
+    try { recognition.start(); } catch (e) { $("mic").textContent = "Could not start the microphone. Please type instead."; }
+  }
+
+  function stopMic() {
+    wantMic = false;
+    if (recognition) { recognition.onend = null; recognition.abort(); recognition = null; $("mic").textContent = "Microphone off."; }
+  }
+
+  $("start").onclick = () => { session.start(); startMic(); };
+  $("stop").onclick = () => session.stop();
+  $("ok").onclick = () => { session.reply("tap", now()); render(); };
+  $("sense").onclick = () => session.sense(now());
+  $("end").onclick = () => session.endSos(now());
+  $("stage").ondblclick = (event) => {
+    if (event.target.tagName !== "BUTTON") { session.reply("tap", now()); render(); }
+  };
+  $("lang").onchange = () => { if (recognition) { stopMic(); startMic(); } };
+  $("typeForm").onsubmit = (event) => {
+    event.preventDefault();
+    const text = $("typed").value.trim();
+    if (text) hear(text, true);
+    $("typed").value = "";
+  };
+  document.querySelectorAll(".say").forEach((button) => { button.onclick = () => hear(button.textContent, true); });
+  setInterval(() => { session.tick(now()); render(); }, 250);
+  render();
+})();
+</script>
+</body>
+</html>

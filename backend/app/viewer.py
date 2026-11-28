@@ -1,5 +1,7 @@
 
+import html
 import json
+from pathlib import Path
 
 HLS_JS = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"
 LEAFLET_VERSION = "1.9.4"
@@ -245,9 +247,34 @@ refresh();
 """
 
 
-def render_guardian_page() -> str:
+def _setup_notice(missing: tuple[str, ...]) -> str:
+    if not missing:
+        return ""
+    items = "".join(f"<li>{html.escape(name)}: key not set</li>" for name in missing)
     return (
-        _GUARDIAN_PAGE.replace("__LEAFLET_CSS__", LEAFLET_CSS)
+        '<div class="card" id="setup"><h2>Running without some keys</h2>'
+        f"<ul>{items}</ul>"
+        '<p class="sub">The rest of the app works. Add keys to .env to enable these.</p></div>'
+    )
+
+
+VOICE_DEMO_DIR = Path(__file__).parent / "voice_demo"
+
+
+def render_voice_demo(missing: tuple[str, ...] = ()) -> str:
+    style = "<style>#setup ul { margin:0 0 8px; }</style>" if missing else ""
+    page = (VOICE_DEMO_DIR / "index.html").read_text(encoding="utf-8")
+    return page.replace("__SETUP_NOTICE__", style + _setup_notice(missing))
+
+
+def voice_core_js() -> str:
+    return (VOICE_DEMO_DIR / "voice-core.js").read_text(encoding="utf-8")
+
+
+def render_guardian_page(missing: tuple[str, ...] = ()) -> str:
+    return (
+        _GUARDIAN_PAGE.replace("__SETUP_NOTICE__", _setup_notice(missing))
+        .replace("__LEAFLET_CSS__", LEAFLET_CSS)
         .replace("__LEAFLET_JS__", LEAFLET_JS)
         .replace("__HLS_JS__", HLS_JS)
     )
@@ -346,6 +373,7 @@ _GUARDIAN_PAGE = """<!DOCTYPE html>
 <main>
   <h1>Safeguard guardian</h1>
   <p class="sub">Read-only access to the recordings of the person you protect. Nothing here can be changed or deleted.</p>
+  __SETUP_NOTICE__
 
   <section id="login">
     <div class="card">

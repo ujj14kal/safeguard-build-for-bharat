@@ -55,7 +55,7 @@ from .notify import (
 from .ratelimit import RateLimiter
 from .sam2_local import Sam2Runner, Sam2Unavailable
 from .storage import EvidenceBackend, StorageUnavailable, make_avatars, make_evidence, make_state_file
-from .viewer import render_guardian_page, render_viewer_page
+from .viewer import render_guardian_page, render_viewer_page, render_voice_demo, voice_core_js
 
 logger = logging.getLogger("safeguard.verify")
 
@@ -1657,9 +1657,36 @@ def live_channel_revoke(
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home_page() -> str:
+    if SETTINGS.home_page == "voice":
+        return voice_demo_page()
+    return guardian_page()
+
+
+@app.get("/voice", response_class=HTMLResponse)
+def voice_demo_page() -> str:
+    return render_voice_demo(_missing_keys())
+
+
+@app.get("/voice-core.js", include_in_schema=False)
+def voice_demo_script() -> Response:
+    return Response(content=voice_core_js(), media_type="text/javascript")
+
+
 @app.get("/guardian", response_class=HTMLResponse)
 def guardian_page() -> str:
-    return render_guardian_page()
+    return render_guardian_page(_missing_keys())
+
+
+def _missing_keys() -> tuple[str, ...]:
+    missing = []
+    if not SETTINGS.meta_model_api_key:
+        missing.append("Meta Muse (scene, speech and recording questions)")
+    if SETTINGS.notify_mode != "telegram" or not SETTINGS.telegram_bot_token:
+        missing.append("Telegram alerts (alerts are only logged)")
+    if not SETTINGS.accounts_enabled:
+        missing.append("Supabase accounts and cloud storage")
+    return tuple(missing)
 
 
 @app.post("/guardian/register")
@@ -1883,7 +1910,10 @@ def guardian_ask(
         )
     except MuseError as exc:
         logger.warning("Muse ask failed: %s", exc)
-        raise HTTPException(status_code=503, detail="Muse is unavailable right now")
+        raise HTTPException(
+            status_code=503,
+            detail="Muse is unavailable right now" if SETTINGS.meta_model_api_key else "Muse: key not set",
+        )
     logger.info("guardian ask answered ms=%d", int(latency * 1000))
     return {"answer": answer, "latency_ms": round(latency * 1000)}
 
@@ -1954,7 +1984,10 @@ def guardian_chat(
         )
     except MuseError as exc:
         logger.warning("Muse chat failed: %s", exc)
-        raise HTTPException(status_code=503, detail="Muse is unavailable right now")
+        raise HTTPException(
+            status_code=503,
+            detail="Muse is unavailable right now" if SETTINGS.meta_model_api_key else "Muse: key not set",
+        )
     if "[OFF_TOPIC]" in answer:
         return {"answer": CHAT_OFF_TOPIC, "latency_ms": round(latency * 1000), "lines": len(incident.transcript)}
     if CHAT_DISCLAIMER.lower() not in answer.lower():

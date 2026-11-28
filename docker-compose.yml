@@ -1,0 +1,12 @@
+services:
+  safeguard:
+    build: ./backend
+    ports:
+      - "8000:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      HOME_PAGE: ${HOME_PAGE:-voice}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
