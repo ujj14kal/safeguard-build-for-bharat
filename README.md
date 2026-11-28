@@ -1,6 +1,6 @@
 # Safeguard
 
-**Demo video:** https://www.youtube.com/watch?v=NyknXy9MfWc
+**Demo video:** https://youtu.be/QdKEhzjYpUQ
 
 **Try the voice demo online:** https://safeguard-backend-1067547469878.asia-south1.run.app/voice (a browser prototype of the app's voice logic, with a simulated SOS)
 
