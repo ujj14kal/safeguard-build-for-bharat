@@ -1,4 +1,6 @@
 
+from datetime import datetime, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -66,7 +68,7 @@ class FakeSupabase:
 
     def _profiles(self, method, json, params):
         if method == "POST":
-            row = {**self.profiles.get(json["id"], {}), **json, "created_at": "2026-11-28T00:00:00Z"}
+            row = {**self.profiles.get(json["id"], {}), **json, "created_at": datetime.now(timezone.utc).isoformat()}
             self.profiles[json["id"]] = row
             return 201, [row]
         uid = params["id"].replace("eq.", "")
