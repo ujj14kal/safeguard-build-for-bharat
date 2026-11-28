@@ -21,7 +21,7 @@ PUBLIC_URL="$PUBLIC_URL" python3 - > "$ENVFILE" <<'PY'
 import json, os
 names = ["META_MODEL_API_KEY", "SAFEGUARD_APP_TOKEN", "SUPABASE_URL", "SUPABASE_ANON_KEY",
          "SUPABASE_SERVICE_ROLE_KEY", "NOTIFY_MODE", "TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT",
-         "MUSE_MODEL", "GUARDIAN_RETENTION_DAYS"]
+         "MUSE_MODEL", "GUARDIAN_RETENTION_DAYS", "DEMO_DATA"]
 values = {n: os.environ[n] for n in names if os.environ.get(n)}
 values.update(STORAGE_BACKEND="supabase", PUBLIC_BASE_URL=os.environ["PUBLIC_URL"])
 for key, value in values.items():

@@ -8,5 +8,6 @@ services:
         required: false
     environment:
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      DEMO_DATA: ${DEMO_DATA:-1}
       HOME_PAGE: ${HOME_PAGE:-voice}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}

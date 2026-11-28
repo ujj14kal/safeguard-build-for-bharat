@@ -261,9 +261,34 @@ def _setup_notice(missing: tuple[str, ...]) -> str:
 VOICE_DEMO_DIR = Path(__file__).parent / "voice_demo"
 
 
-def render_voice_demo(missing: tuple[str, ...] = ()) -> str:
+def _sample_card(code: str) -> str:
+    if not code:
+        return ""
+    return (
+        '<div class="card" id="sample"><h2>Just exploring? Use the sample account</h2>'
+        f'<p class="sub">Code <b>{code}</b> opens made-up recordings: video, map, evidence log, '
+        "search and filters. Nothing in it is a real person or event.</p>"
+        '<button id="useSample">Open the sample account</button></div>'
+        "<script>document.addEventListener('DOMContentLoaded', () => {"
+        " document.getElementById('useSample').onclick = () => {"
+        f" document.getElementById('code').value = '{code}';"
+        " document.getElementById('open').click(); }; });</script>"
+    )
+
+
+def _sample_line(code: str) -> str:
+    if not code:
+        return ""
+    return (
+        '<div class="card"><h2>See the guardian’s side</h2><p>Open the '
+        f'<a href="/guardian">guardian portal</a> and use the sample code <b>{code}</b>.</p></div>'
+    )
+
+
+def render_voice_demo(missing: tuple[str, ...] = (), sample_code: str = "") -> str:
     style = "<style>#setup ul { margin:0 0 8px; }</style>" if missing else ""
     page = (VOICE_DEMO_DIR / "index.html").read_text(encoding="utf-8")
+    page = page.replace("__SAMPLE_ACCOUNT__", _sample_line(sample_code))
     return page.replace("__SETUP_NOTICE__", style + _setup_notice(missing))
 
 
@@ -271,9 +296,10 @@ def voice_core_js() -> str:
     return (VOICE_DEMO_DIR / "voice-core.js").read_text(encoding="utf-8")
 
 
-def render_guardian_page(missing: tuple[str, ...] = ()) -> str:
+def render_guardian_page(missing: tuple[str, ...] = (), sample_code: str = "") -> str:
     return (
         _GUARDIAN_PAGE.replace("__SETUP_NOTICE__", _setup_notice(missing))
+        .replace("__SAMPLE_ACCOUNT__", _sample_card(sample_code))
         .replace("__LEAFLET_CSS__", LEAFLET_CSS)
         .replace("__LEAFLET_JS__", LEAFLET_JS)
         .replace("__HLS_JS__", HLS_JS)
@@ -376,6 +402,7 @@ _GUARDIAN_PAGE = """<!DOCTYPE html>
   __SETUP_NOTICE__
 
   <section id="login">
+    __SAMPLE_ACCOUNT__
     <div class="card">
       <h2>I have a guardian code</h2>
       <input id="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -566,6 +593,11 @@ async function grabFrames(count) {
   return frames;
 }
 
+async function museError(res, fallback) {
+  const body = await res.json().catch(() => ({}));
+  return body.detail === "Muse: key not set" ? "Muse: key not set. Add META_MODEL_API_KEY to enable answers." : fallback;
+}
+
 async function sendChat(text) {
   const question = (text || "").trim();
   if (chatBusy) return;
@@ -583,7 +615,7 @@ async function sendChat(text) {
       body: JSON.stringify({question: question, history: chatTurns.slice(-8), frames: frames}),
     });
     if (res.status === 429) throw new Error("Too many questions. Wait a minute.");
-    if (!res.ok) throw new Error("Muse could not answer right now. Try again in a moment.");
+    if (!res.ok) throw new Error(await museError(res, "Muse could not answer right now. Try again in a moment."));
     const data = await res.json();
     waiting.textContent = data.answer;
     chatTurns.push({role: "user", content: question}, {role: "assistant", content: data.answer.slice(0, 1700)});
@@ -612,7 +644,7 @@ function openAsk(item, index, incidentId) {
         body: JSON.stringify({shot: item.shot, question: question}),
       });
       if (res.status === 429) throw new Error("Too many questions. Wait a minute.");
-      if (!res.ok) throw new Error("Muse could not answer right now.");
+      if (!res.ok) throw new Error(await museError(res, "Muse could not answer right now."));
       const data = await res.json();
       answer.className = "answer";
       answer.textContent = data.answer;
@@ -755,7 +787,7 @@ async function openIncident(id) {
   renderLog(d.items, d.id);
   setupChat(d);
   if (guardianHls) { guardianHls.destroy(); guardianHls = null; }
-  if (d.hls && playContinuous(d.hls)) return;
+  if (d.hls && playContinuous(d.hls, d.sample)) return;
   $("audioCard").classList.remove("hidden");
   $("playAll").classList.remove("hidden");
   const videos = d.segments.filter((s) => s.kind === "video");
@@ -768,7 +800,7 @@ async function openIncident(id) {
   $("playAll").onclick = () => { current = 0; playIndex(); };
 }
 
-function playContinuous(info) {
+function playContinuous(info, sample) {
   const video = $("player");
   if (video.canPlayType("application/vnd.apple.mpegurl")) {
     video.src = info.url;
@@ -782,7 +814,9 @@ function playContinuous(info) {
   $("audioCard").classList.add("hidden");
   $("playAll").classList.add("hidden");
   $("videos").innerHTML = "";
-  $("playing").textContent = info.over
+  $("playing").textContent = sample
+    ? "Sample video, drawn by computer. It has no sound."
+    : info.over
     ? "One continuous recording, with sound, from start to finish."
     : "Live now: one continuous recording with sound, a few seconds behind.";
   return true;

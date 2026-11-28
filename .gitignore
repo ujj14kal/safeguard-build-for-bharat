@@ -44,6 +44,7 @@ weights/
 
 # Recorded test videos & fixtures (Replay mode uses local files, never committed)
 *.mp4
+!backend/app/demo_assets/init.mp4
 *.mov
 *.m4v
 TestVideos/

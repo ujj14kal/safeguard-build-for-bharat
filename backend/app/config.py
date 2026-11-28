@@ -149,6 +149,9 @@ class Settings:
             "1" if os.environ.get("STORAGE_BACKEND", "local").lower() == "supabase" else "0",
         ) == "1"
     )
+    demo_data: bool = field(
+        default_factory=lambda: os.environ.get("DEMO_DATA", "0") == "1"
+    )
     home_page: str = field(
         default_factory=lambda: os.environ.get("HOME_PAGE", "guardian").lower()
     )

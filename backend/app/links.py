@@ -61,6 +61,12 @@ class GuardianStore(_JsonMap):
     def exists(self, code: str) -> bool:
         return normalize_code(code) in self._data
 
+    def ensure(self, code: str) -> None:
+        key = normalize_code(code)
+        if key and key not in self._data:
+            self._data[key] = {"created_at": time.time()}
+            self._save()
+
     def link_chat(self, code: str, chat_id) -> bool:
         key = normalize_code(code)
         if key not in self._data or chat_id is None:

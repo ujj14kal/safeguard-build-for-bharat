@@ -55,6 +55,7 @@ from .notify import (
 from .ratelimit import RateLimiter
 from .sam2_local import Sam2Runner, Sam2Unavailable
 from .storage import EvidenceBackend, StorageUnavailable, make_avatars, make_evidence, make_state_file
+from . import demo
 from .viewer import render_guardian_page, render_viewer_page, render_voice_demo, voice_core_js
 
 logger = logging.getLogger("safeguard.verify")
@@ -67,6 +68,8 @@ async def lifespan(app: FastAPI):
             "SAFEGUARD_APP_TOKEN is not set: app endpoints are open "
             "(local dev only — set it before exposing this backend)"
         )
+    if SETTINGS.demo_data:
+        _seed_demo()
     poll_task = None
     if SETTINGS.notify_mode == "telegram" and SETTINGS.telegram_bot_token:
         if SETTINGS.telegram_webhook:
@@ -192,6 +195,19 @@ def get_owner_links() -> OwnerLinks:
     return _owner_links
 
 
+def _seed_demo() -> None:
+    try:
+        added = demo.seed(get_incidents(), get_guardians(), get_evidence(), time.time())
+        logger.info("sample guardian data ready added=%d", added)
+    except (OSError, StorageUnavailable) as exc:
+        logger.warning("sample guardian data not loaded: %s", type(exc).__name__)
+
+
+def _wearer_code(raw: str | None) -> str:
+    code = normalize_code(raw or "")
+    return "" if code == demo.DEMO_CODE else code
+
+
 def _owner_of(token: str | None) -> str:
     if token and device_token_ok(token):
         return token.split(".")[1]
@@ -199,7 +215,7 @@ def _owner_of(token: str | None) -> str:
 
 
 def _link_owner(owner: str, code: str) -> None:
-    code = normalize_code(code or "")
+    code = _wearer_code(code)
     if owner and code and get_guardians().exists(code):
         get_owner_links().link(owner, code)
         get_incidents().adopt(code, owner)
@@ -928,7 +944,7 @@ def incident_start(
     wearer = " ".join(body.wearer_name.split())
     store = get_incidents()
     channel = get_channels().by_token(body.channel_token) if body.channel_token else None
-    guardian = normalize_code(body.guardian_code or "")
+    guardian = _wearer_code(body.guardian_code)
     incident, fresh = store.start(
         session=body.session,
         wearer_name=wearer,
@@ -1115,7 +1131,7 @@ def recover_recordings(
 ) -> dict:
     if SETTINGS.app_token and not secrets.compare_digest(x_safeguard_token or "", SETTINGS.app_token):
         raise HTTPException(status_code=401, detail="owner token required")
-    code = normalize_code(body.guardian_code)
+    code = _wearer_code(body.guardian_code)
     if not code or not get_guardians().exists(code):
         raise HTTPException(status_code=422, detail="unknown guardian code")
     evidence = get_evidence()
@@ -1407,6 +1423,8 @@ def _checked_guardian_code(raw: str | None) -> str | None:
     code = normalize_code(raw)
     if not code:
         raise HTTPException(status_code=422, detail="enter the guardian code as XXXX-XXXX-XXXX")
+    if code == demo.DEMO_CODE:
+        raise HTTPException(status_code=422, detail="that is the sample code, ask your guardian for their own")
     if not get_guardians().exists(code):
         raise HTTPException(status_code=422, detail="that guardian code was not found")
     return code
@@ -1665,7 +1683,7 @@ def home_page() -> str:
 
 @app.get("/voice", response_class=HTMLResponse)
 def voice_demo_page() -> str:
-    return render_voice_demo(_missing_keys())
+    return render_voice_demo(_missing_keys(), _sample_code())
 
 
 @app.get("/voice-core.js", include_in_schema=False)
@@ -1675,7 +1693,11 @@ def voice_demo_script() -> Response:
 
 @app.get("/guardian", response_class=HTMLResponse)
 def guardian_page() -> str:
-    return render_guardian_page(_missing_keys())
+    return render_guardian_page(_missing_keys(), _sample_code())
+
+
+def _sample_code() -> str:
+    return demo.DEMO_CODE if SETTINGS.demo_data else ""
 
 
 def _missing_keys() -> tuple[str, ...]:
@@ -1699,7 +1721,7 @@ def guardian_register(request: Request) -> dict:
 @app.get("/guardian/check/{code}")
 def guardian_check(code: str, x_safeguard_token: str | None = Header(default=None)) -> dict:
     require_app_token(x_safeguard_token)
-    valid = get_guardians().exists(code)
+    valid = get_guardians().exists(code) and normalize_code(code) != demo.DEMO_CODE
     if valid:
         _link_owner(_owner_of(x_safeguard_token), code)
     return {"valid": valid}
@@ -1759,7 +1781,7 @@ def guardian_alerts(
 ) -> dict:
     code = _guardian_from_header(request, x_guardian_code)
     bot = SETTINGS.telegram_bot
-    enabled = SETTINGS.notify_mode == "telegram" and bool(bot)
+    enabled = SETTINGS.notify_mode == "telegram" and bool(bot) and code != demo.DEMO_CODE
     return {
         "available": enabled,
         "linked": get_guardians().chat_id(code) is not None,
@@ -1859,6 +1881,7 @@ def guardian_incident(
         raise HTTPException(status_code=404, detail="no such incident")
     files = _hls_entries(incident)
     detail = _guardian_summary(incident, files)
+    detail["sample"] = incident.owner == demo.DEMO_OWNER
     detail["trail"] = [{"lat": p["lat"], "lon": p["lon"], "ts": p.get("ts")} for p in incident.points]
     detail["segments"] = [
         {**item, "url": _signed_media_url(incident.id, item["name"])}

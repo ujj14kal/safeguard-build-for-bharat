@@ -306,6 +306,11 @@ class IncidentStore:
             self.save()
         return len(found)
 
+    def add(self, incident):
+        with self._start_lock:
+            self._index(incident)
+            self.save()
+
     def known_sessions(self):
         return set(self._by_session)
 

@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import re
 import shutil
@@ -114,5 +115,5 @@ def test_voice_page_and_script_are_served_without_keys():
 
 def test_home_page_follows_the_setting(monkeypatch):
     assert "Safeguard guardian" in client.get("/").text
-    monkeypatch.setattr(main, "SETTINGS", type("S", (), {**{k: getattr(main.SETTINGS, k) for k in ("meta_model_api_key", "notify_mode", "telegram_bot_token", "accounts_enabled")}, "home_page": "voice"})())
+    monkeypatch.setattr(main, "SETTINGS", dataclasses.replace(main.SETTINGS, home_page="voice"))
     assert "Safeguard voice demo" in client.get("/").text
