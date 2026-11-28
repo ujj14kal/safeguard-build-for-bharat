@@ -287,6 +287,38 @@ flowchart LR
 - **Stays in scope.** The chat answers only about the recording and general safety, and declines the rest.
 - **No shared secret in the app.** Each install registers itself and receives its own signed token, stored in the Keychain and revocable from the server.
 
+## Run it with Docker
+
+```bash
+docker compose up
+```
+
+Then open http://localhost:8000. No `.env` file or API keys are needed: the main screen is the voice demo, with the guardian portal at http://localhost:8000/guardian, and any feature whose key is not set is listed on the page. This needs Docker Compose 2.24 or newer. A GitHub Actions check runs `docker compose up` on each push to `main`.
+
+### The browser voice demo
+
+The iPhone app cannot run inside Docker, so the demo brings its voice logic to the browser. It uses the same distress words, secret code phrases, timings and "Safeguard" voice commands as the app, and a test fails if the word lists drift apart.
+
+| Try | What happens |
+|---|---|
+| "help", "bachao" or "मदद करो" | 5-second countdown, then a simulated SOS |
+| "open calculator" | Means "I'm safe": cancels the countdown, answers the check-in or ends the SOS |
+| "open app store" | Starts the SOS at once |
+| "Simulate: someone approaching", then stay silent | It listens, asks aloud "Are you safe?", and starts the SOS after 10 seconds without a reply |
+| "Safeguard status", "Safeguard band karo" then "haan" | Spoken status; spoken confirmation before stopping |
+
+Allow the microphone, or type the words in the box. Speech recognition is the browser's own: Chrome works best, and the browser's speech service processes the audio, usually online. The typed box works in any modern browser.
+
+It is a prototype of the voice experience. The SOS is simulated, so nothing is sent and no call is placed. Shouting detection, camera cues, AI judgment of conversation and custom code phrases are in the iPhone app only.
+
+To enable more features, copy `.env.example` to `.env` and replace the values you have. It lists every setting the backend reads. Secrets are left empty for you to fill in.
+
+| To enable | Set |
+|---|---|
+| Meta Muse: scene, speech, names, recording questions, cloud transcription | `META_MODEL_API_KEY` |
+| Telegram alerts | `NOTIFY_MODE=telegram`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT` |
+| Accounts and cloud storage | `STORAGE_BACKEND=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+
 ## Run it on an iPhone
 
 Open `ios/Safeguard.xcodeproj` in Xcode, choose your team under Signing & Capabilities, and press Run. The app connects to the hosted backend on its own and needs nothing else.
@@ -298,6 +330,7 @@ Open `ios/Safeguard.xcodeproj` in Xcode, choose your team under Signing & Capabi
 - `supabase/` database migrations
 - `scripts/` build, test and deploy scripts
 - `deploy/` hosting notes
+- `docker-compose.yml` local run of the voice demo, backend and web pages
 - `docs/images/` screenshots used above
 
 ## Status

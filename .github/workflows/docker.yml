@@ -1,0 +1,32 @@
+name: docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        env-file: [none, example]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add the example env file
+        if: matrix.env-file == 'example'
+        run: cp .env.example .env
+      - name: docker compose up
+        run: docker compose up -d --build
+      - name: Check the main screen and pages
+        run: |
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/ -o home.html
+          grep -q "Safeguard voice demo" home.html
+          grep -q "key not set" home.html
+          curl -fsS http://localhost:8000/voice-core.js | grep -q SafeguardVoice
+          curl -fsS http://localhost:8000/guardian | grep -q "Safeguard guardian"
+          curl -fsS -X POST http://localhost:8000/guardian/register > /dev/null
+          curl -fsS http://localhost:8000/health | grep -q '"ok"'
+      - name: Show logs
+        if: always()
+        run: docker compose logs --no-color | tail -50
