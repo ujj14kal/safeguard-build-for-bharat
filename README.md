@@ -2,7 +2,9 @@
 
 **Demo video:** https://www.youtube.com/watch?v=NyknXy9MfWc
 
-**Guardian portal:** https://safeguard-backend-1067547469878.asia-south1.run.app (opens at the main address, no app needed, sign in with a guardian code)
+**Try the voice demo online:** https://safeguard-backend-1067547469878.asia-south1.run.app/voice (a browser prototype of the app's voice logic, with a simulated SOS)
+
+**Guardian portal:** https://safeguard-backend-1067547469878.asia-south1.run.app (opens at the main address, no app needed, sign in with a guardian code). To explore it, use the sample code `TEST-SAFE-GARD`, which holds only made-up recordings.
 
 Picture a woman walking home after dark. Someone falls in step behind her, close enough that she can hear them breathing. She does not reach for her phone. She does not have to. Her glasses have already seen the stranger, heard the words, and decided that this is not a normal evening. A calm voice in her ear asks, "Are you safe?" When she does not answer, her family's phones light up with a live map, a live video and a route to the nearest police station, while a recording that cannot be taken away from her starts to build in the cloud.
 
