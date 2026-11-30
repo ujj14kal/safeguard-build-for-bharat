@@ -22,6 +22,8 @@
   button.primary { background:var(--accent); border-color:var(--accent); color:#100c1a; font-weight:700; }
   button.alert { background:var(--alert); border-color:var(--alert); color:#1a0b10; font-weight:700; }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #highlight { border:2px solid var(--accent); background:#2b2050; }
+  #highlight h2 { font-size:20px; color:var(--accent); }
   #stage { text-align:center; padding:28px 16px; border:2px solid #4a3d70; }
   #stage[data-state="countdown"], #stage[data-state="unsafe"] { border-color:var(--alert); background:#34161c; }
   #stage[data-state="asking"] { border-color:var(--accent); }
@@ -42,6 +44,12 @@
 <main>
   <h1>Safeguard voice demo</h1>
   <p class="sub">Say “help” and Safeguard does the rest. This is a browser prototype of the iPhone app’s voice logic. The SOS here is simulated: nothing is sent and no call is placed.</p>
+
+  <div class="card" id="highlight">
+    <h2>It hears abuse, and understands what is meant</h2>
+    <p>Safeguard listens to what is said <b>near her</b>, not only to what she says. Threats, abuse and unwanted advances in English, Hindi and Hinglish are caught instantly by a list of about 870 phrases. Meta’s Muse Spark then reads the meaning, so a new wording like “kahin bahar chalogi” is caught even though it is on no list. Strong cases make Safeguard ask “Are you safe?”, and silence starts the SOS.</p>
+    <p class="sub">Try it: tap Start protecting, then type or say “chalogi kya”, “maar dunga” or “kahin bahar chalogi”.</p>
+  </div>
 
   <div class="card" id="stage" data-state="idle">
     <div id="title">Not protecting</div>
@@ -98,8 +106,6 @@
       <p class="sub">“Open calculator” means I’m safe. “Open app store” starts the SOS at once.</p>
       <p class="sub">Voice commands</p>
       <div class="row"><button class="chip say">Safeguard status</button><button class="chip say">Safeguard band karo</button><button class="chip say">haan</button><button class="chip say">Safeguard call 112</button></div>
-      <p class="sub">Threats, abuse and unwanted advances (what someone near you says)</p>
-      <div class="row"><button class="chip say">maar dunga</button><button class="chip say">chalogi kya</button><button class="chip say">bahan ke lode</button><button class="chip say">get in the car</button></div>
       <p class="sub">Caught by meaning, with Meta’s Muse</p>
       <div class="row"><button class="chip say">kahin bahar chalogi</button><button class="chip say">akeli ho? main chhod deta hoon</button></div>
     </div>

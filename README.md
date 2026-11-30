@@ -6,6 +6,8 @@
 
 **Guardian portal:** https://safeguard-backend-1067547469878.asia-south1.run.app (opens at the main address, no app needed, sign in with a guardian code). To explore it, use the sample code `TEST-SAFE-GARD`, which holds only made-up recordings.
 
+> **It hears abuse, and understands what is meant.** Safeguard listens to what is said *near her*, not only to what she says. Threats, abuse and unwanted advances in English, Hindi and Hinglish are caught instantly by a list of about 870 phrases, on the device. Meta's Muse Spark then judges the meaning, so a new wording such as "kahin bahar chalogi" is caught even though it is on no list. Strong cases make Safeguard ask "Are you safe?", and silence starts the SOS. Try it in the [voice demo](https://safeguard-backend-1067547469878.asia-south1.run.app/voice): start protecting, then type "chalogi kya", "maar dunga" or "kahin bahar chalogi".
+
 Picture a woman walking home after dark. Someone falls in step behind her, close enough that she can hear them breathing. She does not reach for her phone. She does not have to. Her glasses have already seen the stranger, heard the words, and decided that this is not a normal evening. A calm voice in her ear asks, "Are you safe?" When she does not answer, her family's phones light up with a live map, a live video and a route to the nearest police station, while a recording that cannot be taken away from her starts to build in the cloud.
 
 That is Safeguard: a personal-safety system for women, designed for **Meta glasses**. The glasses are the eyes. They see what she sees, hear what she hears, detect danger and speak to her directly. A paired phone stays in sync as the hub for connectivity, alerts and recording.
@@ -31,6 +33,7 @@ The camera source and the spoken check-in sit behind narrow interfaces, so the g
 | For her | For the people who watch over her |
 |---|---|
 | Watches and listens on the phone: people, gestures, expressions, plates, names, speech | A private guardian portal that opens in any browser with a code |
+| Catches threats, abuse and unwanted advances said near her, and understands new wordings with Muse | Can ask Muse what was said and how worried to be, from the saved transcript |
 | Asks "Are you safe?" aloud before raising any alarm | Live video with sound, a live map and her trail |
 | Starts an SOS by distress word, shout, repeated hostile gesture, a missed check-in, an expired safe-arrival timer or the red SOS button | A Telegram alert with a live link and a button to the portal, once per chat |
 | Runs four tracks at once: route to help, contacts, live stream, cab | The nearest contact is told they are nearest |
