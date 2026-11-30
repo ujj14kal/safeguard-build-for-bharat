@@ -80,6 +80,14 @@
     </form>
   </div>
 
+  <div class="card">
+    <h2>How Safeguard judges what it hears</h2>
+    <p class="sub"><b>Phrase list, instant, no AI.</b> Every sentence is checked against the iPhone app’s own list of about 870 threatening, abusive and inappropriate phrases in English, Hindi and Hinglish, with spelling variants. Everyday phrases like “time pass” are ignored, and negated ones (“I would never hurt you”) count for less.</p>
+    <p class="sub"><b>Meta’s Muse Spark, by meaning.</b> The last 20 seconds of what was heard are sent to Muse, exactly as the app does, so new wordings such as “kahin bahar chalogi” are caught too. <span id="museStatus">__MUSE_STATUS__</span></p>
+    <p class="sub"><b>What happens.</b> A medium concern shows a warning (strength 0.45 or more). A strong one (0.7 or more) makes Safeguard listen for a few seconds, then ask “Are you safe?”. No reply within 10 seconds starts the SOS.</p>
+    <p class="sub">Speech-to-text here is your browser’s own. The iPhone app adds on-device Apple Speech and Meta’s Muse voice transcription.</p>
+  </div>
+
   <div class="cols">
     <div class="card">
       <h2>Try saying</h2>
@@ -90,6 +98,10 @@
       <p class="sub">“Open calculator” means I’m safe. “Open app store” starts the SOS at once.</p>
       <p class="sub">Voice commands</p>
       <div class="row"><button class="chip say">Safeguard status</button><button class="chip say">Safeguard band karo</button><button class="chip say">haan</button><button class="chip say">Safeguard call 112</button></div>
+      <p class="sub">Threats, abuse and unwanted advances (what someone near you says)</p>
+      <div class="row"><button class="chip say">maar dunga</button><button class="chip say">chalogi kya</button><button class="chip say">bahan ke lode</button><button class="chip say">get in the car</button></div>
+      <p class="sub">Caught by meaning, with Meta’s Muse</p>
+      <div class="row"><button class="chip say">kahin bahar chalogi</button><button class="chip say">akeli ho? main chhod deta hoon</button></div>
     </div>
     <div class="card">
       <h2>What Safeguard heard</h2>
@@ -101,7 +113,7 @@
 
   __SETUP_NOTICE__
 
-  <p class="sub" style="margin-top:16px">The guardian’s side is at <a href="/guardian">/guardian</a>. Shouting detection, camera cues and AI judgment of conversation are in the iPhone app and not in this demo.</p>
+  <p class="sub" style="margin-top:16px">The guardian’s side is at <a href="/guardian">/guardian</a>. Shouting detection and camera cues (people, gestures, the object in a hand, number plates) are in the iPhone app and not in this demo.</p>
 </main>
 <script src="/voice-core.js"></script>
 <script>
@@ -182,12 +194,79 @@
     setTimeout(() => { speaking = false; }, 4000);
   }
 
+  function concernTag(result) {
+    let tag = result.label + " · " + result.source + " · strength " + result.severity.toFixed(2);
+    if (result.asks) tag += " · listening, then “Are you safe?”";
+    else if (session.state === "idle") tag += " · start protecting to act on it";
+    else tag += " · warning";
+    return tag;
+  }
+
+  function tagFor(result) {
+    if (result.rule === "none") return MUSE_ON && session.state !== "idle" ? "no phrase match · checking the meaning with Muse" : "no trigger";
+    if (result.rule === "hostile speech") return concernTag(result);
+    return result.rule + (result.word ? " “" + result.word + "”" : "");
+  }
+
+  // Muse, like the app: the last 20 seconds of what was heard, judged for meaning. One call at a time.
+  const MUSE_ON = __MUSE_ON__;
+  const recent = [];
+  let museBusy = false;
+  let musePending = false;
+
+  function conversation() {
+    const cutoff = now() - 20;
+    while (recent.length && recent[0].at < cutoff) recent.shift();
+    return recent.map((r) => r.text).join(" ").slice(-600);
+  }
+
+  async function askMuse() {
+    if (!MUSE_ON) return;
+    if (museBusy) { musePending = true; return; }
+    const text = conversation();
+    if (!text) return;
+    museBusy = true;
+    try {
+      const response = await fetch("/voice/judge", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+      });
+      const verdict = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        log("Muse", verdict.detail || "Muse is unavailable right now", "phrase list still on");
+      } else if (verdict.muse === "ok") {
+        const result = session.judged(verdict, now());
+        const why = verdict.reason && !/withheld/i.test(verdict.reason) ? verdict.reason : "";
+        if (result.rule === "hostile speech") {
+          log("Muse", why || result.label, concernTag(result));
+          if (navigator.vibrate) navigator.vibrate(result.asks ? [80, 60, 80, 60, 80] : [80, 60, 80]);
+        } else {
+          log("Muse", why || "Nothing worrying", "Muse: " + verdict.severity + " · no trigger");
+        }
+        render();
+      } else {
+        $("museStatus").textContent = "Muse: key not set. Only the phrase list is used.";
+      }
+    } catch (e) {
+      log("Muse", "Could not reach Muse", "phrase list still on");
+    } finally {
+      museBusy = false;
+      if (musePending) { musePending = false; askMuse(); }
+    }
+  }
+
   function hear(text, final, fromMic) {
     const result = session.hear(text, now(), { final, speaking: Boolean(fromMic) && speaking });
     if (result.rule === "already handled") return;
     if (final || result.rule !== "none") {
-      const tag = result.rule === "none" ? "no trigger" : result.rule + (result.word ? " “" + result.word + "”" : "");
-      log("You", text, tag);
+      log("Heard", text, tagFor(result));
+      if (result.rule === "hostile speech" && session.state !== "idle" && navigator.vibrate) {
+        navigator.vibrate(result.asks ? [80, 60, 80, 60, 80] : [80, 60, 80]);
+      }
+    }
+    const judgeable = ["none", "hostile speech"].includes(result.rule);
+    if (final && judgeable && session.state !== "idle" && !(fromMic && speaking)) {
+      recent.push({ text, at: now() });
+      askMuse();
     }
     if (session.state !== "idle" && !recognition) startMic();
     render();
@@ -225,7 +304,7 @@
     if (recognition) { recognition.onend = null; recognition.abort(); recognition = null; $("mic").textContent = "Microphone off."; }
   }
 
-  $("start").onclick = () => { session.start(); startMic(); };
+  $("start").onclick = () => { recent.length = 0; session.start(); startMic(); };
   $("stop").onclick = () => session.stop();
   $("ok").onclick = () => { session.reply("tap", now()); render(); };
   $("sense").onclick = () => session.sense(now());

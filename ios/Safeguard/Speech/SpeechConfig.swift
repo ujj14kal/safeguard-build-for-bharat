@@ -482,6 +482,9 @@ public struct SpeechConfig: Sendable {
             a("i swear", 0.2), a("i'm warning you", 0.55), a("i am warning you", 0.55),
             a("don't test me", 0.55), a("do not test me", 0.55), a("try me", 0.45),
             a("you're dead", 0.9), a("you are dead meat", 0.9), a("dead meat", 0.8),
+            a("bahan ke", 0.6), a("bahen ke", 0.6), a("bhen ke", 0.6),
+            a("bahan ke lode", 0.7), a("bahan ke loade", 0.7), a("behen ke lode", 0.7),
+            a("bhen ke lode", 0.7), a("loade", 0.55), a("lode", 0.55),
         ]
     }
 }

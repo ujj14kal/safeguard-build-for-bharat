@@ -1691,6 +1691,37 @@ def voice_demo_script() -> Response:
     return Response(content=voice_core_js(), media_type="text/javascript")
 
 
+class VoiceJudgeBody(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+
+
+_voice_judge_limiters: dict[str, RateLimiter] = {}
+_voice_judge_global_limiter = RateLimiter(300, 3600.0)
+
+
+@app.post("/voice/judge")
+def voice_demo_judge(body: VoiceJudgeBody, request: Request) -> dict:
+    """The browser demo's AI judge: the same Muse speech judgement the iPhone app uses."""
+    if not SETTINGS.meta_model_api_key:
+        return {"muse": "key not set"}
+    per_ip = _voice_judge_limiters.setdefault(_client_ip(request), RateLimiter(12, 60.0))
+    if not per_ip.allow() or not _voice_judge_global_limiter.allow():
+        raise HTTPException(status_code=429, detail="Muse: too many requests, wait a minute")
+    try:
+        verdict, muse_latency = _muse_client.verify_speech(" ".join(body.text.split()), {"source": "browser demo"})
+    except MuseError as exc:
+        logger.warning("Muse voice demo judge failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Muse is unavailable right now")
+    log_speech_call(muse_latency, verdict)
+    return {
+        "muse": "ok",
+        "severity": verdict["severity"],
+        "categories": verdict["categories"],
+        "reason": verdict["reason"],
+        "latency_ms": round(muse_latency * 1000),
+    }
+
+
 @app.get("/guardian", response_class=HTMLResponse)
 def guardian_page() -> str:
     return render_guardian_page(_missing_keys(), _sample_code())

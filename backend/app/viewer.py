@@ -289,6 +289,13 @@ def render_voice_demo(missing: tuple[str, ...] = (), sample_code: str = "") -> s
     style = "<style>#setup ul { margin:0 0 8px; }</style>" if missing else ""
     page = (VOICE_DEMO_DIR / "index.html").read_text(encoding="utf-8")
     page = page.replace("__SAMPLE_ACCOUNT__", _sample_line(sample_code))
+    muse_on = not any(item.startswith("Meta Muse") for item in missing)
+    page = page.replace("__MUSE_ON__", "true" if muse_on else "false").replace(
+        "__MUSE_STATUS__",
+        "On: Meta’s Muse Spark also judges the meaning of what you say."
+        if muse_on
+        else "Muse: key not set. Only the phrase list is used, so new wordings are not caught.",
+    )
     return page.replace("__SETUP_NOTICE__", style + _setup_notice(missing))
 
 

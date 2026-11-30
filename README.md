@@ -299,7 +299,14 @@ Then open http://localhost:8000. No `.env` file or API keys are needed: the main
 
 ### The browser voice demo
 
-The iPhone app cannot run inside Docker, so the demo brings its voice logic to the browser. It uses the same distress words, secret code phrases, timings and "Safeguard" voice commands as the app, and a test fails if the word lists drift apart.
+The iPhone app cannot run inside Docker, so the demo brings its voice logic to the browser. It uses the same distress words, secret code phrases, timings, "Safeguard" voice commands and hostile-speech phrase list as the app, and a test fails if the lists drift apart.
+
+It judges what it hears in two ways, like the app:
+
+- **Phrase list, instant, no AI.** About 870 threatening, abusive and inappropriate phrases in English, Hindi and Hinglish, with spelling variants. Everyday phrases such as "time pass" are ignored, and negated ones ("I would never hurt you") count for less.
+- **Meta's Muse Spark, by meaning.** The last 20 seconds of what was heard go to Muse through the backend, so new wordings such as "kahin bahar chalogi" are caught too. Without `META_MODEL_API_KEY` the page says "Muse: key not set" and uses the phrase list only.
+
+A medium concern shows a warning. A strong one makes Safeguard listen for a few seconds, then ask "Are you safe?"; no reply within 10 seconds starts the simulated SOS.
 
 | Try | What happens |
 |---|---|
@@ -308,6 +315,8 @@ The iPhone app cannot run inside Docker, so the demo brings its voice logic to t
 | "open app store" | Starts the SOS at once |
 | "Simulate: someone approaching", then stay silent | It listens, asks aloud "Are you safe?", and starts the SOS after 10 seconds without a reply |
 | "Safeguard status", "Safeguard band karo" then "haan" | Spoken status; spoken confirmation before stopping |
+| "maar dunga", "chalogi kya", "bahan ke lode" | Caught by the phrase list: a warning, and for strong phrases "Are you safe?" |
+| "kahin bahar chalogi" | Caught by Muse, by meaning (needs `META_MODEL_API_KEY`; on in the hosted demo) |
 
 Allow the microphone, or type the words in the box. Speech recognition is the browser's own: Chrome works best, and the browser's speech service processes the audio, usually online. The typed box works in any modern browser.
 
@@ -326,13 +335,13 @@ Everything in this account is made up and labelled as a sample. The video is dra
 
 The sample account is on when `DEMO_DATA=1`, which Docker Compose sets by default. The app refuses to link a wearer to the sample code, so no real recording can appear in it. Telegram alerts are switched off for it.
 
-It is a prototype of the voice experience. The SOS is simulated, so nothing is sent and no call is placed. Shouting detection, camera cues, AI judgment of conversation and custom code phrases are in the iPhone app only.
+It is a prototype of the voice experience. The SOS is simulated, so nothing is sent and no call is placed. Shouting detection, camera cues and custom code phrases are in the iPhone app only, and speech-to-text here is the browser's own rather than Apple Speech and Muse voice transcription.
 
 To enable more features, copy `.env.example` to `.env` and replace the values you have. It lists every setting the backend reads. Secrets are left empty for you to fill in.
 
 | To enable | Set |
 |---|---|
-| Meta Muse: scene, speech, names, recording questions, cloud transcription | `META_MODEL_API_KEY` |
+| Meta Muse: scene, speech, names, recording questions, cloud transcription, the voice demo's AI judge | `META_MODEL_API_KEY` |
 | Telegram alerts | `NOTIFY_MODE=telegram`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT` |
 | Accounts and cloud storage | `STORAGE_BACKEND=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 
