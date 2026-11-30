@@ -318,7 +318,7 @@ A medium concern shows a warning. A strong one makes Safeguard listen for a few 
 | "open app store" | Starts the SOS at once |
 | "Simulate: someone approaching", then stay silent | It listens, asks aloud "Are you safe?", and starts the SOS after 10 seconds without a reply |
 | "Safeguard status", "Safeguard band karo" then "haan" | Spoken status; spoken confirmation before stopping |
-| "maar dunga", "chalogi kya", "bahan ke lode" | Caught by the phrase list: a warning, and for strong phrases "Are you safe?" |
+| "maar dunga", "chalogi kya" | Caught by the phrase list: a warning, and for strong phrases "Are you safe?" |
 | "kahin bahar chalogi" | Caught by Muse, by meaning (needs `META_MODEL_API_KEY`; on in the hosted demo) |
 
 Allow the microphone, or type the words in the box. Speech recognition is the browser's own: Chrome works best, and the browser's speech service processes the audio, usually online. The typed box works in any modern browser.
