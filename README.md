@@ -6,7 +6,7 @@
 
 **Guardian portal:** https://safeguard-backend-1067547469878.asia-south1.run.app (opens at the main address, no app needed, sign in with a guardian code). To explore it, use the sample code `TEST-SAFE-GARD`, which holds only made-up recordings.
 
-> **It hears abuse, and understands what is meant.** Safeguard listens to what is said *near her*, not only to what she says. Threats, abuse and unwanted advances in English, Hindi and Hinglish are caught instantly by a list of about 870 phrases, on the device. Meta's Muse Spark then judges the meaning, so a new wording such as "kahin bahar chalogi" is caught even though it is on no list. Strong cases make Safeguard ask "Are you safe?", and silence starts the SOS. Try it in the [voice demo](https://safeguard-backend-1067547469878.asia-south1.run.app/voice): start protecting, then type "chalogi kya", "maar dunga" or "kahin bahar chalogi".
+> **It hears abuse, and understands what is meant.** Safeguard listens to what is said *near her*, not only to what she says. Threats, abuse and unwanted advances in English, Hindi and Hinglish are caught instantly by a list of about 870 phrases, on the device. Meta's Muse Spark then judges the meaning, so a line that is on no list is still understood. Strong cases make Safeguard ask "Are you safe?", and silence starts the SOS. Try it in the [voice demo](https://safeguard-backend-1067547469878.asia-south1.run.app/voice): start protecting, then type what a threatening stranger might say.
 
 Picture a woman walking home after dark. Someone falls in step behind her, close enough that she can hear them breathing. She does not reach for her phone. She does not have to. Her glasses have already seen the stranger, heard the words, and decided that this is not a normal evening. A calm voice in her ear asks, "Are you safe?" When she does not answer, her family's phones light up with a live map, a live video and a route to the nearest police station, while a recording that cannot be taken away from her starts to build in the cloud.
 
@@ -307,7 +307,7 @@ The iPhone app cannot run inside Docker, so the demo brings its voice logic to t
 It judges what it hears in two ways, like the app:
 
 - **Phrase list, instant, no AI.** About 870 threatening, abusive and inappropriate phrases in English, Hindi and Hinglish, with spelling variants. Everyday phrases such as "time pass" are ignored, and negated ones ("I would never hurt you") count for less.
-- **Meta's Muse Spark, by meaning.** The last 20 seconds of what was heard go to Muse through the backend, so new wordings such as "kahin bahar chalogi" are caught too. Without `META_MODEL_API_KEY` the page says "Muse: key not set" and uses the phrase list only.
+- **Meta's Muse Spark, by meaning.** The last 20 seconds of what was heard go to Muse through the backend, so new wordings are caught too. Without `META_MODEL_API_KEY` the page says "Muse: key not set" and uses the phrase list only.
 
 A medium concern shows a warning. A strong one makes Safeguard listen for a few seconds, then ask "Are you safe?"; no reply within 10 seconds starts the simulated SOS.
 
@@ -318,8 +318,7 @@ A medium concern shows a warning. A strong one makes Safeguard listen for a few 
 | "open app store" | Starts the SOS at once |
 | "Simulate: someone approaching", then stay silent | It listens, asks aloud "Are you safe?", and starts the SOS after 10 seconds without a reply |
 | "Safeguard status", "Safeguard band karo" then "haan" | Spoken status; spoken confirmation before stopping |
-| "maar dunga", "chalogi kya" | Caught by the phrase list: a warning, and for strong phrases "Are you safe?" |
-| "kahin bahar chalogi" | Caught by Muse, by meaning (needs `META_MODEL_API_KEY`; on in the hosted demo) |
+| A threat, abuse or an unwanted advance, typed or spoken | Caught by the phrase list at once, and by Muse by meaning (Muse needs `META_MODEL_API_KEY`; on in the hosted demo). A warning, and for strong cases "Are you safe?" |
 
 Allow the microphone, or type the words in the box. Speech recognition is the browser's own: Chrome works best, and the browser's speech service processes the audio, usually online. The typed box works in any modern browser.
 
